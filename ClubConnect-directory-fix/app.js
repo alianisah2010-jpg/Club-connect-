@@ -274,13 +274,7 @@ async function submitClub(event) {
 
   formData.set('studentEmail', email);
 
-  // The checkbox is optional.
-  formData.set(
-    'featuredRequested',
-    formData.has('featuredRequested')
-      ? 'Yes'
-      : 'No'
-  );
+  
 
   message.textContent = 'Submitting your club...';
 
