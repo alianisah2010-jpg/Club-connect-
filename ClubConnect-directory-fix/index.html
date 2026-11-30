@@ -152,37 +152,71 @@
     </section>
 
     <!-- FIND MY CLUB -->
-    <section id="quiz" class="section quiz">
+    
+<section id="quiz" class="section quiz">
 
-      <span class="eyebrow">
-        NOT SURE WHERE TO START?
-      </span>
+  <span class="eyebrow">
+    DISCOVER YOUR INTERESTS
+  </span>
 
-      <h2>Find My Club</h2>
+  <h2>Find Your Perfect Club</h2>
 
-      <p>
-        Choose an interest to see matching clubs.
-      </p>
+  <p>
+    Answer five quick questions to discover
+    clubs that match your interests and goals.
+  </p>
 
-      <div class="quiz-controls">
+  <div id="clubQuiz">
 
-        <select id="interest">
-          <option value="">Choose an interest</option>
-        </select>
+    <div id="quizProgressText">
+      Question 1 of 5
+    </div>
 
-        <button class="button" id="findMatches">
-          Find matches
-        </button>
+    <div class="quiz-progress">
+      <div id="quizProgressBar"></div>
+    </div>
 
-      </div>
+    <h3 id="quizQuestion"></h3>
 
-      <p
-        id="quizResult"
-        class="muted"
-        aria-live="polite"
-      ></p>
+    <div id="quizOptions"></div>
 
-    </section>
+    <div class="quiz-navigation">
+      <button
+        type="button"
+        id="quizBack"
+        class="button outline"
+        hidden
+      >
+        Previous question
+      </button>
+    </div>
+
+  </div>
+
+  <div id="quizResults" hidden>
+
+    <h3>Your Personalized Matches</h3>
+
+    <p id="quizSummary"></p>
+
+    <div id="quizMatches" class="club-grid"></div>
+
+    <button
+      type="button"
+      id="retakeQuiz"
+      class="button"
+    >
+      Retake quiz
+    </button>
+
+    <a href="#clubs" class="button outline">
+      Browse all clubs
+    </a>
+
+  </div>
+
+</section>
+
 
     <!-- CLUB REGISTRATION -->
     <section id="register" class="section registration">
