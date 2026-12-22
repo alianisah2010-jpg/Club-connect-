@@ -28,116 +28,32 @@ const $ = id => document.getElementById(id);
 let clubs = [];
 let clubsLoaded = false;
 let answers = [];
+let currentQuestion = 0;
 
 // ======================================
-// QUIZ QUESTIONS
+// OPEN-ENDED QUIZ QUESTIONS
 // ======================================
 
 const questions = [
   {
-    question: 'What do you enjoy doing most?',
-    options: [
-      {
-        text: 'Solving problems and building things',
-        categories: ['STEM', 'Academic']
-      },
-      {
-        text: 'Expressing myself creatively',
-        categories: ['Arts & Culture']
-      },
-      {
-        text: 'Helping other people',
-        categories: ['Community Service']
-      },
-      {
-        text: 'Competing and challenging myself',
-        categories: ['Sports & Fitness', 'Business']
-      }
-    ]
+    question: 'What do you enjoy doing in your free time?',
+    placeholder: 'For example, playing sports, coding, drawing, reading, or building things...'
   },
   {
-    question: 'What would you like to gain from joining a club?',
-    options: [
-      {
-        text: 'Leadership and professional skills',
-        categories: ['Business']
-      },
-      {
-        text: 'New knowledge and skills',
-        categories: ['Academic', 'STEM']
-      },
-      {
-        text: 'New friendships and experiences',
-        categories: ['Arts & Culture', 'Sports & Fitness', 'Other']
-      },
-      {
-        text: 'An opportunity to make a difference',
-        categories: ['Community Service']
-      }
-    ]
+    question: 'Which school subjects or topics interest you most, and why?',
+    placeholder: 'For example, math because I enjoy solving challenging problems...'
   },
   {
-    question: 'Which activity sounds most exciting?',
-    options: [
-      {
-        text: 'Building a project or running an experiment',
-        categories: ['STEM']
-      },
-      {
-        text: 'Organizing an event or starting a business',
-        categories: ['Business', 'Community Service']
-      },
-      {
-        text: 'Creating artwork or performing',
-        categories: ['Arts & Culture']
-      },
-      {
-        text: 'Participating in a team competition',
-        categories: ['Sports & Fitness', 'Academic']
-      }
-    ]
+    question: 'What types of activities or projects do you enjoy?',
+    placeholder: 'For example, designing things, organizing events, or competing with a team...'
   },
   {
-    question: 'What kind of challenge would you enjoy?',
-    options: [
-      {
-        text: 'Solving an intellectual challenge',
-        categories: ['Academic', 'STEM']
-      },
-      {
-        text: 'Pitching an original idea',
-        categories: ['Business', 'Arts & Culture']
-      },
-      {
-        text: 'Working toward a team goal',
-        categories: ['Sports & Fitness']
-      },
-      {
-        text: 'Improving my community',
-        categories: ['Community Service']
-      }
-    ]
+    question: 'What skills or new interests would you like to develop?',
+    placeholder: 'For example, leadership, public speaking, engineering, or creative writing...'
   },
   {
-    question: 'How would you like to spend your club block?',
-    options: [
-      {
-        text: 'Working on a hands-on project',
-        categories: ['STEM', 'Arts & Culture']
-      },
-      {
-        text: 'Discussing and exploring new ideas',
-        categories: ['Academic', 'Other']
-      },
-      {
-        text: 'Planning events with other students',
-        categories: ['Business', 'Community Service']
-      },
-      {
-        text: 'Playing games or participating in activities',
-        categories: ['Sports & Fitness']
-      }
-    ]
+    question: 'How do you prefer to learn and work with others?',
+    placeholder: 'For example, hands-on projects, teamwork, discussions, or independent research...'
   }
 ];
 
@@ -238,7 +154,8 @@ function render() {
     ? filtered.map(card).join('')
     : '<div class="empty">No matching clubs yet.</div>';
 
-  // Only display featured clubs if the section exists.
+  // Display approved featured clubs.
+
   if ($('featuredCards')) {
 
     const featured = clubs.filter(
@@ -250,6 +167,7 @@ function render() {
       : '<div class="empty">No featured clubs yet.</div>';
 
   }
+
 }
 
 // ======================================
@@ -287,11 +205,9 @@ async function loadClubs() {
 
     render();
 
-    if (answers.length === questions.length) {
-      showQuizResults();
-    }
-
   } catch (error) {
+
+    clubsLoaded = false;
 
     console.error(error);
 
@@ -305,143 +221,130 @@ async function loadClubs() {
         '<div class="empty">Could not load clubs.</div>';
     }
 
-    if (answers.length === questions.length) {
-      showQuizResults();
-    }
-
   }
+
 }
 
 // ======================================
-// DISPLAY QUIZ QUESTION
+// OPEN-ENDED QUESTIONNAIRE
 // ======================================
 
 function showQuestion() {
 
-  const current = answers.length;
-
-  if (current >= questions.length) {
-    showQuizResults();
-    return;
-  }
-
   $('clubQuiz').hidden = false;
+  $('interestProfile').hidden = true;
   $('quizResults').hidden = true;
 
   $('quizProgressText').textContent =
-    `Question ${current + 1} of ${questions.length}`;
+    `Question ${currentQuestion + 1} of ${questions.length}`;
 
   $('quizProgressBar').style.width =
-    `${(current / questions.length) * 100}%`;
+    `${((currentQuestion + 1) / questions.length) * 100}%`;
 
   $('quizQuestion').textContent =
-    questions[current].question;
+    questions[currentQuestion].question;
 
   $('quizOptions').innerHTML = '';
 
-  questions[current].options.forEach((option, index) => {
+  const textarea = document.createElement('textarea');
 
-    const button = document.createElement('button');
+  textarea.id = 'quizAnswer';
+  textarea.rows = 5;
+  textarea.maxLength = 1000;
 
-    button.type = 'button';
-    button.className = 'quiz-option';
-    button.textContent = option.text;
+  textarea.setAttribute(
+    'aria-labelledby',
+    'quizQuestion'
+  );
 
-    button.addEventListener('click', () => {
+  textarea.placeholder =
+    questions[currentQuestion].placeholder;
 
-      if (answers.length !== current) return;
+  textarea.value =
+    answers[currentQuestion] || '';
 
-      answers.push(index);
-      showQuestion();
+  textarea.addEventListener('input', () => {
 
-    });
+    answers[currentQuestion] = textarea.value;
 
-    $('quizOptions').appendChild(button);
+    $('quizMessage').textContent = '';
 
   });
 
-  $('quizBack').hidden = current === 0;
+  $('quizOptions').appendChild(textarea);
+
+  $('quizBack').hidden = currentQuestion === 0;
+
+  $('quizNext').hidden = false;
+
+  $('quizNext').textContent =
+    currentQuestion === questions.length - 1
+      ? 'Discover my interests'
+      : 'Next question';
+
+  $('quizMessage').textContent = '';
 
 }
 
 // ======================================
-// CALCULATE PERSONALIZED RESULTS
+// NEXT QUESTION
+// ======================================
+
+function nextQuestion() {
+
+  const answer = $('quizAnswer').value.trim();
+
+  if (!answer) {
+
+    $('quizMessage').textContent =
+      'Please enter an answer before continuing.';
+
+    $('quizAnswer').focus();
+
+    return;
+
+  }
+
+  answers[currentQuestion] = answer;
+
+  if (currentQuestion < questions.length - 1) {
+
+    currentQuestion++;
+
+    showQuestion();
+
+  } else {
+
+    showQuizResults();
+
+  }
+
+}
+
+// ======================================
+// QUESTIONNAIRE COMPLETION
 // ======================================
 
 function showQuizResults() {
 
-  const scores = {};
-
-  categories.forEach(category => {
-    scores[category] = 0;
-  });
-
-  answers.forEach((answer, index) => {
-
-    const selected =
-      questions[index].options[answer];
-
-    selected.categories.forEach(category => {
-      scores[category]++;
-    });
-
-  });
-
-  const rankedCategories = Object.entries(scores)
-    .filter(entry => entry[1] > 0)
-    .sort((a, b) => b[1] - a[1]);
-
-  const topCategories = rankedCategories
-    .slice(0, 3)
-    .map(entry => entry[0]);
-
   $('clubQuiz').hidden = true;
+
+  $('interestProfile').hidden = true;
+
   $('quizResults').hidden = false;
 
   $('quizProgressBar').style.width = '100%';
 
   $('quizSummary').textContent =
-    'Based on your answers, your strongest interests are ' +
-    topCategories.join(', ') +
-    '. Here are some clubs you might enjoy!';
+    'Your questionnaire is complete.';
 
-  if (!clubsLoaded) {
-
-    $('quizMatches').innerHTML =
-      '<div class="empty">' +
-      'Club recommendations are currently unavailable. ' +
-      'Try refreshing the page.' +
-      '</div>';
-
-    return;
-
-  }
-
-  const recommended = clubs
-    .map(club => ({
-      club: club,
-      score: scores[club.category] || 0
-    }))
-    .filter(result => result.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 5);
-
-  if (recommended.length === 0) {
-
-    $('quizMatches').innerHTML = `
-      <div class="empty">
-        No registered clubs currently match your interests.
-        Check back as more clubs are added!
-      </div>
-    `;
-
-    return;
-
-  }
-
-  $('quizMatches').innerHTML = recommended
-    .map(result => card(result.club))
-    .join('');
+  $('quizMatches').innerHTML = `
+    <div class="empty">
+      Your responses have been collected successfully.
+      AI interest discovery will be connected in
+      the next development step.
+    </div>
+  `;
 
 }
 
@@ -454,6 +357,7 @@ async function submitClub(event) {
   event.preventDefault();
 
   const form = event.currentTarget;
+
   const message = $('formMessage');
 
   const submitButton = form.querySelector(
@@ -505,9 +409,11 @@ async function submitClub(event) {
     });
 
     if (!response.ok) {
+
       throw new Error(
         'Netlify returned HTTP ' + response.status
       );
+
     }
 
     message.textContent =
@@ -563,6 +469,7 @@ function init() {
       const option = document.createElement('option');
 
       option.value = category;
+
       option.textContent = category;
 
       $(id).appendChild(option);
@@ -592,7 +499,10 @@ function init() {
 
   // Search and category filtering.
 
-  $('search').addEventListener('input', render);
+  $('search').addEventListener(
+    'input',
+    render
+  );
 
   $('categoryFilter').addEventListener(
     'change',
@@ -603,19 +513,51 @@ function init() {
 
   $('quizBack').addEventListener('click', () => {
 
-    if (answers.length > 0) {
-      answers.pop();
-    }
+    if (currentQuestion > 0) {
 
-    showQuestion();
+      currentQuestion--;
+
+      showQuestion();
+
+    }
 
   });
 
-  // Retake quiz.
+  // Next quiz question.
+
+  $('quizNext').addEventListener(
+    'click',
+    nextQuestion
+  );
+
+  // Retake questionnaire.
 
   $('retakeQuiz').addEventListener('click', () => {
 
     answers = [];
+
+    currentQuestion = 0;
+
+    $('interestCorrection').value = '';
+
+    $('externalOpportunities').hidden = true;
+
+    $('profileSummary').textContent = '';
+
+    $('explicitInterests').innerHTML = '';
+
+    $('inferredInterests').innerHTML = '';
+
+    $('interestConnections').innerHTML = '';
+
+    $('profileMessage').textContent = '';
+
+    $('quizSummary').textContent = '';
+
+    $('quizMatches').innerHTML = '';
+
+    $('opportunityCards').innerHTML = '';
+
     showQuestion();
 
   });
@@ -627,9 +569,10 @@ function init() {
     submitClub
   );
 
-  // Start quiz and load clubs.
+  // Start questionnaire and load clubs.
 
   showQuestion();
+
   loadClubs();
 
 }
