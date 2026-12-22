@@ -1,0 +1,7 @@
+node_modules/
+.site/
+.env
+.env.*
+.netlify/
+__pycache__/
+*.log
