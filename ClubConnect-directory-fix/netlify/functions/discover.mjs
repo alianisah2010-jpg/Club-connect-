@@ -1,4 +1,4 @@
-
+// Club Connect AI development test
 export default async (request) => {
   const json = (data, status = 200) =>
     new Response(JSON.stringify(data), {
