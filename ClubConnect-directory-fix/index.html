@@ -152,18 +152,27 @@
     </section>
 
     <!-- FIND MY CLUB -->
-    
+ 
+<!-- FIND MY CLUB -->
+
 <section id="quiz" class="section quiz">
 
   <span class="eyebrow">
-    DISCOVER YOUR INTERESTS
+    AI-POWERED INTEREST DISCOVERY
   </span>
 
-  <h2>Find Your Perfect Club</h2>
+  <h2>Discover Your Interests</h2>
 
   <p>
-    Answer five quick questions to discover
-    clubs that match your interests and goals.
+    Explore your interests, discover new possibilities,
+    and find clubs that connect with your goals.
+  </p>
+
+  <p class="muted">
+    Please do not include names, contact information,
+    or sensitive personal details in your answers.
+    When AI discovery is enabled, your answers will
+    be processed by an external AI service.
   </p>
 
   <div id="clubQuiz">
@@ -181,6 +190,7 @@
     <div id="quizOptions"></div>
 
     <div class="quiz-navigation">
+
       <button
         type="button"
         id="quizBack"
@@ -189,9 +199,73 @@
       >
         Previous question
       </button>
+
+      <button
+        type="button"
+        id="quizNext"
+        class="button"
+        hidden
+      >
+        Next question
+      </button>
+
     </div>
 
+    <p id="quizMessage" role="status"></p>
+
   </div>
+
+  <!-- INTEREST PROFILE -->
+
+  <div id="interestProfile" hidden>
+
+    <span class="eyebrow">
+      YOUR INTEREST PROFILE
+    </span>
+
+    <h3>Discover More About Your Interests</h3>
+
+    <p id="profileSummary"></p>
+
+    <h4>Your stated interests</h4>
+    <div id="explicitInterests"></div>
+
+    <h4>Interests you might want to explore</h4>
+
+    <p class="muted">
+      These are suggestions, not assumptions about you.
+      Keep, remove, or edit them before continuing.
+    </p>
+
+    <div id="inferredInterests"></div>
+
+    <h4>Connections between your interests</h4>
+    <div id="interestConnections"></div>
+
+    <label for="interestCorrection">
+      Add or correct your interests
+    </label>
+
+    <textarea
+      id="interestCorrection"
+      rows="3"
+      maxlength="500"
+      placeholder="Add interests or correct suggestions..."
+    ></textarea>
+
+    <button
+      type="button"
+      id="confirmInterests"
+      class="button"
+    >
+      Find my club matches
+    </button>
+
+    <p id="profileMessage" role="status"></p>
+
+  </div>
+
+  <!-- RECOMMENDATIONS -->
 
   <div id="quizResults" hidden>
 
@@ -201,12 +275,25 @@
 
     <div id="quizMatches" class="club-grid"></div>
 
+    <div id="externalOpportunities" hidden>
+
+      <h3>Explore Beyond Overlake</h3>
+
+      <p>
+        Discover additional opportunities that
+        connect with your interests.
+      </p>
+
+      <div id="opportunityCards" class="club-grid"></div>
+
+    </div>
+
     <button
       type="button"
       id="retakeQuiz"
       class="button"
     >
-      Retake quiz
+      Retake questionnaire
     </button>
 
     <a href="#clubs" class="button outline">
@@ -216,6 +303,9 @@
   </div>
 
 </section>
+
+   
+
 
 
     <!-- CLUB REGISTRATION -->
