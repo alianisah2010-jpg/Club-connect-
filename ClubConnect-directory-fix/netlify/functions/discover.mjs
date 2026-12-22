@@ -38,7 +38,7 @@ export default async (request) => {
           Authorization: `Bearer ${apiKey}`
         },
         body: JSON.stringify({
-          model: "gpt-6.3-astra",
+         model: "gpt-6-luna",
           store: false,
           max_output_tokens: 500,
           instructions: `
