@@ -175,7 +175,19 @@
     be processed by an external AI service.
   </p>
 
-  <div id="clubQuiz">
+  <form id="discoveryLogin" hidden>
+    <label>Overlake email
+      <input type="email" id="schoolEmail" required autocomplete="email" placeholder="School email address">
+    </label>
+    <button type="submit" class="button" id="sendCode">Send sign-in code</button>
+    <label hidden id="codeLabel">Email code
+      <input id="schoolCode" autocomplete="one-time-code" inputmode="numeric" maxlength="10">
+    </label>
+    <button hidden type="submit" id="verifyCode" class="button">Sign in</button>
+  </form>
+  <p role="status" id="loginStatus">Checking discovery availability…</p>
+  <button id="signOut" class="button outline" hidden>Clear answers and sign out</button>
+  <div id="clubQuiz" hidden>
 
     <div id="quizProgressText">
       Question 1 of 5
@@ -243,16 +255,17 @@
     <div id="interestConnections"></div>
 
     <label for="interestCorrection">
-      Add or correct your interests
+      Add interests separated by commas. Edit a label above to correct it.
     </label>
 
     <textarea
       id="interestCorrection"
       rows="3"
       maxlength="500"
-      placeholder="Add interests or correct suggestions..."
+      placeholder="Photography, robotics…"
     ></textarea>
 
+    <button class="button outline" id="addInterest">Add interests</button>
     <button
       type="button"
       id="confirmInterests"
@@ -273,6 +286,7 @@
 
     <p id="quizSummary"></p>
 
+    <h4>Overlake clubs</h4>
     <div id="quizMatches" class="club-grid"></div>
 
     <div id="externalOpportunities" hidden>
@@ -288,6 +302,7 @@
 
     </div>
 
+    <button id="editProfile" class="button outline">Edit interests</button>
     <button
       type="button"
       id="retakeQuiz"

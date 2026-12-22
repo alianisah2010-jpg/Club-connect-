@@ -325,30 +325,281 @@ function nextQuestion() {
 // QUESTIONNAIRE COMPLETION
 // ======================================
 
-function showQuizResults() {
+let accessToken = '';
+let generation = 0;
 
-  $('clubQuiz').hidden = true;
-
-  $('interestProfile').hidden = true;
-
-  $('quizResults').hidden = false;
-
-  $('quizProgressBar').style.width = '100%';
-
-  $('quizSummary').textContent =
-    'Your questionnaire is complete.';
-
-  $('quizMatches').innerHTML = `
-    <div class="empty">
-      Your responses have been collected successfully.
-      AI interest discovery will be connected in
-      the next development step.
-    </div>
-  `;
-
+async function discovery(payload) {
+  const active = generation;
+  const response = await fetch('/.netlify/functions/discover', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}),
+    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(55000),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (active !== generation) throw Error('Session closed.');
+  if (!response.ok) {
+    if (response.status === 401 && accessToken)
+      closeSession('Session expired. Please sign in again.');
+    throw Error(
+      data.error ||
+        (response.status === 429
+          ? 'Please wait a minute and retry.'
+          : 'Discovery unavailable. Try again later.'),
+    );
+  }
+  return data;
 }
 
-// ======================================
+function closeSession(message) {
+  generation++;
+  accessToken = '';
+  $('retakeQuiz').click();
+  $('quizOptions').replaceChildren();
+  $('quizMessage').textContent = '';
+  $('clubQuiz').hidden = true;
+  $('signOut').hidden = true;
+  $('discoveryLogin').reset();
+  $('discoveryLogin').hidden = false;
+  $('codeLabel').hidden = $('verifyCode').hidden = true;
+  $('loginStatus').textContent = message;
+}
+
+async function busy(area, status, message, work) {
+  const controls = [...$(area).querySelectorAll('input,textarea,button')];
+  controls.forEach((el) => (el.disabled = true));
+  $(status).textContent = message;
+  const active = generation;
+  try {
+    await work();
+    $(status).textContent = '';
+  } catch (error) {
+    if (active === generation)
+      $(status).textContent = error.message || 'Please try again.';
+  } finally {
+    controls.forEach((el) => (el.disabled = false));
+  }
+}
+
+async function initDiscovery() {
+  $('schoolCode').onkeydown = (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      $('verifyCode').click();
+    }
+  };
+  window.addEventListener('pagehide', () => {
+    if (accessToken) closeSession('Signed out.');
+  });
+  $('signOut').onclick = () =>
+    closeSession('Signed out. Your answers have been cleared.');
+  $('discoveryLogin').onsubmit = async (event) => {
+    event.preventDefault();
+    const email = $('schoolEmail').value.trim();
+    const code = $('schoolCode').value.trim();
+    const verify = event.submitter === $('verifyCode');
+    let sent = false;
+    await busy(
+      'discoveryLogin',
+      'loginStatus',
+      verify ? 'Checking code…' : 'Requesting code…',
+      async () => {
+        const result = await discovery(
+          verify
+            ? { action: 'verify', email, code }
+            : { action: 'send', email },
+        );
+        if (!verify) {
+          $('schoolCode').value = '';
+          $('codeLabel').hidden = $('verifyCode').hidden = false;
+          sent = true;
+          return;
+        }
+        if (!result.token) throw Error('Please check your code.');
+        accessToken = result.token;
+        $('discoveryLogin').reset();
+        $('discoveryLogin').hidden = true;
+        $('signOut').hidden = false;
+        showQuestion();
+      },
+    );
+    if (sent) {
+      $('loginStatus').textContent =
+        'If enrolled, check your school email for a code.';
+      $('schoolCode').focus();
+    }
+  };
+  try {
+    const status = await discovery({ action: 'status' });
+    if (!status.enabled) throw Error();
+    $('loginStatus').textContent = 'Sign in with your school account to start.';
+    $('discoveryLogin').hidden = false;
+  } catch {
+    $('loginStatus').textContent =
+      'Interest discovery is currently closed. You can still browse all clubs.';
+  }
+}
+
+function node(tag, text, style) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (style) el.className = style;
+  return el;
+}
+
+function addLabel(value, inferred = false) {
+  const row = node(
+    'div',
+    '',
+    inferred ? 'interest-tag inferred' : 'interest-tag',
+  );
+  const check = document.createElement('input');
+  check.type = 'checkbox';
+  check.checked = !inferred;
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.maxLength = 60;
+  input.value = value;
+  input.setAttribute('aria-label', 'Edit ' + value);
+  check.setAttribute('aria-label', 'Select ' + value);
+  const remove = node('button', '×');
+  remove.type = 'button';
+  remove.setAttribute('aria-label', 'Remove ' + value);
+  input.oninput = () => {
+    check.setAttribute('aria-label', 'Select ' + input.value);
+    remove.setAttribute('aria-label', 'Remove ' + input.value);
+  };
+  remove.onclick = () => row.remove();
+  row.append(check, input, remove);
+  $(inferred ? 'inferredInterests' : 'explicitInterests').append(row);
+}
+
+function addTyped() {
+  const items = $('interestCorrection')
+    .value.split(/[,\n]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (items.some((s) => s.length > 60) || items.length > 15) {
+    $('profileMessage').textContent =
+      'Add up to 15 interests, each 60 characters or fewer.';
+    return false;
+  }
+  items.forEach((s) => addLabel(s));
+  $('interestCorrection').value = '';
+  $('profileMessage').textContent = '';
+  return true;
+}
+
+function showQuizResults() {
+  busy(
+    'clubQuiz',
+    'quizMessage',
+    'Finding connections between your interests…',
+    async () => {
+      const profile = await discovery({ action: 'profile', answers });
+      $('profileSummary').textContent = profile.summary;
+      profile.explicitInterests.forEach((s) => addLabel(s));
+      profile.inferredInterests.forEach((s) => addLabel(s, true));
+      for (const c of profile.connections) {
+        const item = node('article', '', 'connection-card');
+        item.append(node('h5', c.title), node('p', c.explanation));
+        $('interestConnections').append(item);
+      }
+      answers = [];
+      $('quizAnswer').value = '';
+      $('clubQuiz').hidden = true;
+      $('interestProfile').hidden = false;
+      $('interestProfile').scrollIntoView({ block: 'start' });
+    },
+  );
+}
+
+function displayMatches(data) {
+  const notes = [];
+  if (data.degraded)
+    notes.push('Using keyword matches while semantic search is unavailable.');
+  if (data.weak)
+    notes.push(
+      'No strong school match yet. Nearby programs are listed separately when available.',
+    );
+  $('quizSummary').textContent = notes.join(' ');
+  $('quizMatches').replaceChildren();
+  if (!data.matches.length)
+    $('quizMatches').textContent = 'No matching Overlake clubs found.';
+  for (const club of data.matches) {
+    $('quizMatches').insertAdjacentHTML('beforeend', card(club));
+    $('quizMatches').lastElementChild.append(
+      node('p', club.reason, 'connection-card'),
+    );
+  }
+  $('externalOpportunities').hidden = !data.weak;
+  $('opportunityCards').replaceChildren();
+  if (!data.external.length)
+    $('opportunityCards').textContent = data.unavailable
+      ? 'Local search unavailable. Try again later.'
+      : 'No nearby programs could be verified.';
+  for (const program of data.external) {
+    const article = node('article', '', 'club-card');
+    article.append(
+      node('span', 'External opportunity', 'pill'),
+      node('h4', program.name),
+      node('p', program.reason),
+    );
+    for (const key of ['eligibility', 'location', 'cost', 'deadline']) {
+      article.append(
+        node(
+          'p',
+          key[0].toUpperCase() +
+            key.slice(1) +
+            ': ' +
+            (program[key] || 'Check official site'),
+        ),
+      );
+    }
+    const link = node('a', 'Check official details ↗', 'button outline');
+    link.href = program.url;
+    link.rel = 'noopener noreferrer';
+    link.target = '_blank';
+    article.append(link);
+    $('opportunityCards').append(article);
+  }
+  $('interestProfile').hidden = true;
+  $('quizResults').hidden = false;
+  $('quizResults').scrollIntoView({ block: 'start' });
+}
+
+$('addInterest').onclick = addTyped;
+$('editProfile').onclick = () => {
+  $('quizResults').hidden = true;
+  $('interestProfile').hidden = false;
+};
+$('confirmInterests').onclick = () => {
+  if (!addTyped()) return;
+  const interests = [
+    ...new Set(
+      [...document.querySelectorAll('.interest-tag')]
+        .filter((row) => row.querySelector('[type=checkbox]').checked)
+        .map((row) => row.querySelector('[type=text]').value.trim()),
+    ),
+  ];
+  if (!interests.length || interests.length > 15 || interests.includes('')) {
+    $('profileMessage').textContent =
+      'Select 1–15 interests and fill in each selected label.';
+    return;
+  }
+  busy(
+    'interestProfile',
+    'profileMessage',
+    'Matching clubs and checking nearby opportunities…',
+    async () => {
+      displayMatches(await discovery({ action: 'match', interests }));
+    },
+  );
+};
+
 // NETLIFY CLUB REGISTRATION
 // ======================================
 
@@ -571,7 +822,7 @@ function init() {
 
   // Start questionnaire and load clubs.
 
-  showQuestion();
+  initDiscovery();
 
   loadClubs();
 

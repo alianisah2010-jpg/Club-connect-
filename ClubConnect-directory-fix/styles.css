@@ -320,7 +320,7 @@
   accent-color: var(--green);
 }
 
-.interest-tag:has(input:not(:checked)) {
+.interest-tag:has(input[type=checkbox]:not(:checked)) {
   background: #f5f5f5;
   color: var(--muted);
 }
@@ -446,4 +446,64 @@
     width: 100%;
   }
 
+}
+
+#quiz {
+  overflow-wrap: anywhere;
+}
+#discoveryLogin,
+#interestProfile,
+#quizResults {
+  scroll-margin-top: 100px;
+}
+#discoveryLogin label {
+  display: block;
+  font-weight: 600;
+  margin: 12px 0;
+}
+#discoveryLogin input {
+  display: block;
+  padding: 12px;
+  width: min(100%, 360px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#quiz .button {
+  margin: 6px 0;
+  white-space: normal;
+}
+#quiz .interest-tag {
+  max-width: 100%;
+  padding: 6px 10px;
+}
+#quiz .interest-tag input[type='text'] {
+  width: 16ch;
+  min-width: 0;
+  padding: 6px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+}
+.interest-tag button {
+  border: none;
+  background: transparent;
+  color: var(--green);
+  cursor: pointer;
+  font-size: 22px;
+  min-width: 32px;
+}
+#opportunityCards .club-card {
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  #quiz .club-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #quiz .quiz-navigation {
+    flex-wrap: wrap;
+  }
+  #quiz .interest-tag input[type='text'] {
+    font-size: 16px;
+  }
 }
