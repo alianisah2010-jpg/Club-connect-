@@ -45,6 +45,7 @@ const completion = (text, annotations = []) =>
   });
 let calls, provider;
 test.beforeEach(() => {
+  delete process.env.CONTEXT;
   Object.assign(process.env, {
     DISCOVERY_APPROVED: 'true',
     SUPABASE_URL: 'https://fictional.supabase.co',

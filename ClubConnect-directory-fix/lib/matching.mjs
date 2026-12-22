@@ -23,7 +23,10 @@ export async function rank(interests, directory, embed) {
     (c) => typeof c?.name === 'string' && c.name.trim(),
   );
   const documents = clubs.map((c) =>
-    [c.name, c.category, c.description].join(' ').slice(0, 800),
+    (c.searchText || [c.name, c.category, c.description].join(' ')).slice(
+      0,
+      800,
+    ),
   );
   const inputs = [...interests, ...documents];
   let vectors = [];
@@ -82,6 +85,8 @@ export async function rank(interests, directory, embed) {
         location,
         join,
         score: best.score,
+        interest: best.interest,
+        keyword: best.hits.length > 0,
         reason,
       };
     })

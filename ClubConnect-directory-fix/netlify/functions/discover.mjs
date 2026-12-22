@@ -125,7 +125,10 @@ async function profile(answers) {
   return data;
 }
 
-export default async function discover(request) {
+export default async function discover(request, context) {
+  const stage = context?.deploy?.context ?? process.env.CONTEXT;
+  if (stage && stage !== 'production')
+    return fail(503, 'Student sign-in is paused in this preview.');
   const env = process.env;
   if (request.method !== 'POST') return fail(405, 'POST required.');
   if (

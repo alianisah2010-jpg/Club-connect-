@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#173e36" />
+    <title>ClubConnect · Fictional discovery demo</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="demo/demo.css" />
+  </head>
+  <body class="preview">
+    <header class="topbar">
+      <a class="logo" href="./" id="directory"
+        ><span class="logo-mark">C</span> ClubConnect</a
+      >
+      <span class="demo-label">Fictional data demo</span>
+    </header>
+    <main>
+      <div class="steps" aria-label="Progress">
+        <span>01 &nbsp; Student</span><span>02 &nbsp; Answers</span
+        ><span>03 &nbsp; Interests</span><span>04 &nbsp; Matches</span>
+      </div>
+      <section id="stage" tabindex="-1" aria-label="Demonstration"></section>
+      <p role="status" id="notice"></p>
+      <div id="controls"></div>
+    </main>
+    <footer>
+      ClubConnect &nbsp; · &nbsp; No account, personal answers or saved profile
+    </footer>
+    <script type="module" src="demo/ui.mjs"></script>
+  </body>
+</html>

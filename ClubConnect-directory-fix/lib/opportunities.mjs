@@ -4,11 +4,11 @@ import { generate, structured, embed } from './openai.mjs';
 // Only fixed broad activities can leave the application in a web search.
 const topics = {
   'science and technology':
-    /science|robot|cod(e|ing)|computer|engineering|math|tech|programming|stem/i,
+    /science|astronomy|robot|cod(e|ing)|computer|engineering|math|tech|programming|stem/i,
   'arts and writing':
-    /\bart|draw|design|paint|writ|music|theat|photo|film|read/i,
+    /\bart|draw|design|paint|writ|poetry|journalism|storytelling|animation|music|theat|photo|film|read/i,
   conservation:
-    /animal|environment|nature|ocean|conservation|ecology|garden|outdoor/i,
+    /animal|biology|wildlife|environment|nature|ocean|conservation|ecology|garden|outdoor/i,
   'community service': /volunteer|community|service|tutor|mentor|leadership/i,
   'history and culture': /history|culture|language|museum|archaeolog/i,
   'public speaking and debate':
@@ -54,6 +54,7 @@ function citation(raw) {
 }
 
 export function official(raw) {
+  if (typeof raw !== 'string') return false;
   try {
     const url = new URL(raw);
     return (
@@ -96,6 +97,17 @@ async function pageText(url) {
 }
 
 export function supported(item, page) {
+  if (!item || !fields.every((k) => typeof item[k] === 'string')) return false;
+  const excerpts = fields.map((k) => item[k]).filter(Boolean);
+  // Reject unrelated fragments drawn from distant sections of a directory.
+  const at = page.indexOf(item.name);
+  if (at === -1) return false;
+  const section = page.slice(Math.max(0, at - 400), at + 1800);
+  if (
+    !excerpts.every((value) => section.includes(value)) ||
+    /registration (?:is )?closed|cancelled|canceled|sold out/i.test(section)
+  )
+    return false;
   const details = fields.map((k) => item[k]).join(' ');
   if (
     /@|https?:|(?:18|21)\+|\b(?:adults only|alcohol|casino|gambling|vaping|firearms|cancelled|canceled|expired|sold out|registration closed)\b/i.test(
@@ -165,7 +177,7 @@ export async function opportunities(interests) {
     ),
   ].slice(0, 3);
   const results = await Promise.allSettled(
-    urls.map((url) => verify(url, topic, interest || interests[0])),
+    urls.map((url) => verify(url, topic)),
   );
   if (results.length && results.every((r) => r.status === 'rejected'))
     throw Error();

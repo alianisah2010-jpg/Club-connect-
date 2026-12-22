@@ -604,8 +604,8 @@ $('confirmInterests').onclick = () => {
 // ======================================
 
 async function submitClub(event) {
-
   event.preventDefault();
+  if (document.documentElement.hasAttribute('data-preview')) return;
 
   const form = event.currentTarget;
 
@@ -822,7 +822,11 @@ function init() {
 
   // Start questionnaire and load clubs.
 
-  initDiscovery();
+  if (document.documentElement.hasAttribute('data-preview')) {
+    document.getElementById('loginStatus').textContent = 'School sign-in is paused. Explore the fictional demo above.';
+  } else {
+    initDiscovery();
+  }
 
   loadClubs();
 

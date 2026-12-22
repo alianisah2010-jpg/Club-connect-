@@ -1,16 +1,39 @@
 # ClubConnect for The Overlake School
 
-The public directory works independently of interest discovery. **Discovery is closed by default.** Keep it closed to students until the school approves the service and its privacy controls. Use fictional answers and isolated test accounts during development.
+## Fictional discovery demo
 
-## Run locally
+The student login and real-response path are postponed. The demo is available from the homepage or `demo.html`. It has three fictional stories with five fixed answers each. Choose a story, review its profile, remove or add up to eight interests, then compare suggestions. Selecting just Poetry demonstrates a semantic match to a performance project without a matching keyword. The nature story shows the no-school-match flow and local research leads for Redmond, Bellevue and Seattle.
 
-Use Node.js 24 and Python 3 from the repository's `ClubConnect-directory-fix` folder. The site uses static HTML, CSS, and JavaScript. The function uses native fetch and has no runtime package installation.
+**No login, credentials, free-text answers or hosted services are needed for the standalone demo.** The build produces `.site/ClubConnect-Demo.html` with styles, JavaScript and local embeddings included. Its content security policy blocks network requests. Following an external resource link deliberately opens the provider site separately.
+
+### How the demo works
+
+- `demo/data.mjs` holds fixed answers, authored sample summaries, possible connections and illustrative projects. These are never written to `clubs.json`. No historical record carried proof of current approval. The latest directory is empty.
+- `demo/engine.mjs` identifies stated activities in the fictional answers and ranks adjacent labels using cosine similarity to an answer vector. The local summary and project idea are authored per story. Edits affect matching, while the original profile remains visible for context.
+- `demo/vectors.mjs` contains a reduced vocabulary from MIT-licensed wink-embeddings-sg-100d 1.1.0, based on GloVe. The license and attribution are included. `scripts/vectors.mjs` regenerates the subset if that optional package is installed. No model download runs in the browser. The same hybrid scorer serves both the local and hosted demo. The curated examples use stricter semantic thresholds because common terms can dominate short texts.
+- `netlify/functions/demo.mjs` accepts POST JSON for either a fixed story ID or one to eight distinct allowlisted interest IDs. It rejects personal responses, unexpected fields, authorization headers, oversized bodies, cross-site browser requests and nondevelopment contexts. Netlify limits the route to 12 requests per minute per IP. The fixed public catalog is cached per warm instance for 15 minutes. Keep provider spending caps in place.
+- Live generation is optional. In a trusted private development context only, set `DEMO_AI_ENABLED=true` and supply `OPENAI_API_KEY` securely to the function. Keep secrets away from untrusted pull request builds. The server constructs prompts from its own samples. The OpenAI path uses structured Responses, embeddings and official-source searches on weak school matches. If a call fails, the UI labels the local model or omits unsupported results. `node scripts/live-check.mjs` explicitly fails when live results are unavailable.
+- External program cards require source evidence. Research leads are separate activity ideas linked to provider homepages. They do not claim a program is available, verified, free or open to any age. The cloud network blocked live checks during development.
+- `netlify.toml` at the repository root sets the project base, function path and Node version. The build publishes only the static allowlist in `.site`. Nonproduction builds disable registration and student login. The loopback server has no student endpoint. No production settings or deployment are required for the demo.
+
+### Development and tests
+
+From `ClubConnect-directory-fix` with Node 24, use the locked dev dependency for bundling.
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1
+npm ci
+npm run build
+npm test
+python3 tests/demo_ui.py
+python3 tests/ui.py
+npm run demo
 ```
 
-A static server supports directory browsing. It cannot run Netlify Functions or accept Netlify Forms. The closed discovery message is expected. For offline development run the tests below, which need no account, secret or approval flag. For an authorized integration environment use the Netlify CLI's `netlify dev --dir . --functions netlify/functions` in this directory with isolated function settings. Never put a credentials file under the public site root.
+The last command runs the development server on loopback port 8080. The demo browser tests start their own server and test the built site and standalone artifact at 360px and 1280px. The legacy student-flow tests mock all providers. Both suites use Playwright and Chromium. The test server never publishes files outside its allowlist.
+
+## Future student experience
+
+**Keep student discovery disabled until school approval, provider privacy review and live validation.** The remaining sections document the retained authenticated path, independent of the public fictional demo.
 
 ## Architecture
 
@@ -30,7 +53,7 @@ The existing registration form posts separately to Netlify Forms. Its email fiel
 
 ## Deployment prerequisites
 
-Use the Netlify base directory `ClubConnect-directory-fix`, publish directory `.` relative to that base, functions directory `netlify/functions`, and Node 24. No frontend build step is required. Use a restricted nonproduction context first. Verify Netlify's traffic rules and timeouts, outbound HTTPS, and function access to the bundled directory. Do not publish secrets, logs or developer settings in the static folder.
+The Netlify build runs `npm run build` under `ClubConnect-directory-fix` and publishes `.site`. Review the authenticated service separately after the fictional demo phase. Use a restricted nonproduction context first. Verify Netlify's traffic rules and timeouts, outbound HTTPS, and function access to the bundled directory. Do not publish secrets, logs or developer settings in the static folder.
 
 | Function environment variable | Required setting |
 | --- | --- |
@@ -44,7 +67,7 @@ Provision eligible accounts in a dedicated Supabase project, disable open signup
 
 Before allowing students, review school and family notice or consent requirements, provider terms for minors, data minimization, retention and deletion, logging, access controls, abuse monitoring, costs, and human review of safety and accuracy. Contact filters and model instructions cannot detect every personal detail. Disable discovery immediately by removing the approval setting and applying the updated function configuration if safeguards lapse.
 
-## Validation
+## Authenticated flow validation
 
 ```sh
 node --test tests/*.test.mjs
