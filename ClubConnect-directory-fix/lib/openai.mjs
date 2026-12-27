@@ -1,7 +1,7 @@
 export async function api(endpoint, body) {
   const response = await fetch('https://api.openai.com/v1/' + endpoint, {
     method: 'POST',
-    signal: AbortSignal.timeout(14000),
+    signal: AbortSignal.timeout(body.tools ? 22000 : 14000),
     headers: {
       Authorization: 'Bearer ' + process.env.OPENAI_API_KEY,
       'Content-Type': 'application/json',

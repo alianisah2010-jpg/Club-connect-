@@ -26,7 +26,7 @@ async function call(payload) {
 const profile = await call({ action: 'profile', story: 'observer' });
 assert.match(profile.source, /OpenAI/, 'Provider profile unavailable');
 console.log('Live fictional profile passed.');
-const result = await call({ action: 'match', ids: ['wildlife', 'biology'] });
+const result = await call({ action: 'match', ids: ['photography', 'wildlife', 'biology'] });
 assert.match(result.source, /OpenAI/, 'Provider embeddings unavailable');
 console.log('Live embedding check passed.');
 assert.ok(
@@ -37,5 +37,5 @@ for (const entry of result.external) {
   assert.ok(
     official(entry.url) && entry.name && entry.location && entry.eligibility,
   );
-  console.log(entry.url);
+  console.log(entry.name, entry.url, entry.reason);
 }

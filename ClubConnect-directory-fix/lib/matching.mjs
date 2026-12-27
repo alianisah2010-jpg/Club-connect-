@@ -46,6 +46,8 @@ export async function rank(interests, directory, embed) {
     }
   }
   const queries = interests.map(words);
+  // Measure coverage before picking each club’s best explanation.
+  const covered = new Set();
   const matches = clubs
     .map((club, i) => {
       const terms = words(documents[i]);
@@ -57,8 +59,10 @@ export async function rank(interests, directory, embed) {
           const semantic = doc
             ? doc.reduce((s, x, k) => s + x * vectors[j][k], 0)
             : 0;
+          const score = 0.45 * lexical + 0.55 * Math.max(0, semantic);
+          if (score >= 0.4) covered.add(j);
           return {
-            score: 0.45 * lexical + 0.55 * Math.max(0, semantic),
+            score,
             hits,
             interest: interests[j],
           };
@@ -93,5 +97,5 @@ export async function rank(interests, directory, embed) {
     .filter((c) => c.score >= 0.24)
     .sort((a, b) => b.score - a.score)
     .slice(0, 5);
-  return { matches, degraded, weak: !matches.length || matches[0].score < 0.4 };
+  return { matches, degraded, weak: !matches.length || covered.size < interests.length };
 }

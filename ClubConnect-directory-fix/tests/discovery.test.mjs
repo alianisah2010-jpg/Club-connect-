@@ -292,3 +292,39 @@ test('semantic match below strong threshold still permits local search', async (
   assert.equal(result.weak, true);
   assert.equal(result.matches.length, 1);
 });
+
+test('mixed interests use fixed search terms and deduplicate corroborated listings', async () => {
+  let prompt;
+  provider = (endpoint, options) => {
+    if (endpoint.startsWith(url))
+      return new Response(page, { headers: { 'content-type': 'text/html' } });
+    const body = JSON.parse(options.body);
+    if (body.tools) {
+      prompt = body.input;
+      return completion('sources', [url, url + '-alias'].map((url) => ({
+        type: 'url_citation', url,
+      })));
+    }
+    if (body.model === 'text-embedding-3-small')
+      return Response.json({
+        data: body.input.map((_, index) => ({ index, embedding: [1, 0] })),
+      });
+    return completion(JSON.stringify(item));
+  };
+  const results = await opportunities(['Robotics private text', 'Painting']);
+  assert.match(prompt, /science and technology/);
+  assert.match(prompt, /arts and writing/);
+  assert.doesNotMatch(prompt, /private text/);
+  assert.equal(results.length, 1);
+  assert.match(results[0].reason, /Painting/);
+  assert.equal(supported(item, page + ' Registration has closed.'), false);
+});
+
+test('one strong club match cannot mask an uncovered interest', async () => {
+  const vectors = async () => [[1, 0], [0, 1], [1, 0]];
+  const selections = ['Painting', 'Robotics'];
+  const club = { name: 'Painting' };
+  assert.equal((await rank(selections, [club], vectors)).weak, true);
+  club.description = 'Robotics';
+  assert.equal((await rank(selections, [club], vectors)).weak, false);
+});

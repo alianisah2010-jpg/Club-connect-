@@ -22,16 +22,19 @@ const reply = (data, status = 200) =>
       'X-Content-Type-Options': 'nosniff',
     },
   });
+// Never cache student or auth data. Limit selection sets separately from vectors.
 const cache = new Map();
-// Bounded by three story IDs and the fixed catalog. Never cache student or auth data.
-function memo(key, load) {
-  const old = cache.get(key);
+const searches = new Map();
+function memo(key, load, entries = cache) {
+  const old = entries.get(key);
   if (old && old.until > Date.now()) return old.promise;
   const promise = load().catch((e) => {
-    cache.delete(key);
+    if (entries.get(key)?.promise === promise) entries.delete(key);
     throw e;
   });
-  cache.set(key, { promise, until: Date.now() + 900000 });
+  if (entries === searches && entries.size >= 64)
+    entries.delete(entries.keys().next().value);
+  entries.set(key, { promise, until: Date.now() + 900000 });
   return promise;
 }
 async function demoEmbeddings(texts) {
@@ -183,11 +186,13 @@ export default async function demo(request, context) {
   );
   let external = [];
   if (school.weak && live) {
-    // Cache only fixed topics, never arbitrary browser text.
-    const id = body.ids[0];
+    // Canonicalize fixed IDs so edits invalidate results but reordering does not.
+    const ids = [...body.ids].sort();
     try {
-      external = await memo('search:' + id, () =>
-        opportunities([interests[id]]),
+      external = await memo(
+        ids.join(','),
+        () => opportunities(ids.map((id) => interests[id])),
+        searches,
       );
     } catch {}
   }

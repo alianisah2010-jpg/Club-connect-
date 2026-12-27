@@ -259,3 +259,39 @@ test('empty Netlify context uses only trusted runtime or matching build metadata
     'production',
   );
 });
+
+test('search and cache use the complete selection, regardless of order', async () => {
+  process.env.DEMO_AI_ENABLED = 'true';
+  process.env.OPENAI_API_KEY = 'fixture';
+  const prompts = [];
+  globalThis.fetch = async (url, options) => {
+    if (url.includes('bellevuewa.gov')) {
+      return new Response(
+        'Various Bellevue parks Park Rangers Registration will close one day prior to the project. Stewardship Saturdays Volunteers plant trees and shrubs, renovate hiking trails and remove noxious weeds. High school students age 14+ may attend volunteer projects alone, provided they bring appropriate paperwork signed by a parent or legal guardian and have preregistered.',
+        { headers: { 'content-type': 'text/html' } },
+      );
+    }
+    const body = JSON.parse(options.body);
+    if (body.tools) {
+      prompts.push(body.input);
+      if (body.input.includes('Wildlife')) return new Response('', { status: 503 });
+      return Response.json({
+        status: 'completed',
+        output: [{ type: 'message', content: [{ type: 'output_text', text: '' }] }],
+      });
+    }
+    return Response.json({
+      data: body.input.map((_, index) => ({ index, embedding: [1, 0] })),
+    });
+  };
+  const run = async (...ids) =>
+    (await demo(request({ action: 'match', ids }))).json();
+  assert.deepEqual((await run('poetry')).external, []);
+  const mixed = await run('poetry', 'wildlife');
+  assert.match(mixed.external[0].reason, /Wildlife/);
+  assert.deepEqual((await run('wildlife', 'poetry')).external, mixed.external);
+  assert.equal(prompts.length, 2);
+  assert.doesNotMatch(prompts[0], /Wildlife/);
+  assert.match(prompts[1], /Poetry/);
+  assert.match(prompts[1], /conservation/);
+});

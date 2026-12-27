@@ -523,7 +523,7 @@ function displayMatches(data) {
     notes.push('Using keyword matches while semantic search is unavailable.');
   if (data.weak)
     notes.push(
-      'No strong school match yet. Nearby programs are listed separately when available.',
+      'Some interests have no strong school match yet. Nearby programs are listed separately when available.',
     );
   $('quizSummary').textContent = notes.join(' ');
   $('quizMatches').replaceChildren();
