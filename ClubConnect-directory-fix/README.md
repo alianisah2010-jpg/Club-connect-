@@ -13,7 +13,7 @@ The student login and real-response path are postponed. The demo is available fr
 - `demo/vectors.mjs` contains a reduced vocabulary from MIT-licensed wink-embeddings-sg-100d 1.1.0, based on GloVe. The license and attribution are included. `scripts/vectors.mjs` regenerates the subset if that optional package is installed. No model download runs in the browser. The same hybrid scorer serves both the local and hosted demo. The curated examples use stricter semantic thresholds because common terms can dominate short texts.
 - `netlify/functions/demo.mjs` accepts POST JSON for either a fixed story ID or one to eight distinct allowlisted interest IDs. It rejects personal responses, unexpected fields, authorization headers, oversized bodies, cross-site browser requests and nondevelopment contexts. Netlify limits the route to 12 requests per minute per IP. The fixed public catalog is cached per warm instance for 15 minutes. Keep provider spending caps in place.
 - Live generation is optional. In a trusted private development context only, set `DEMO_AI_ENABLED=true` and supply `OPENAI_API_KEY` securely to the function. Keep secrets away from untrusted pull request builds. The server constructs prompts from its own samples. The OpenAI path uses structured Responses, embeddings and official-source searches on weak school matches. If a call fails, the UI labels the local model or omits unsupported results. `node scripts/live-check.mjs` explicitly fails when live results are unavailable.
-- External program cards require source evidence. Research leads are separate activity ideas linked to provider homepages. They do not claim a program is available, verified, free or open to any age. The cloud network blocked live checks during development.
+- External program cards require source evidence. Research leads are separate activity ideas linked to provider pages. They do not claim a program is available, verified, free or open to any age. The live fictional check reached OpenAI and corroborated Bellevue’s Stewardship Saturdays page. Availability changes, so check the organizer’s calendar. Local Node scripts use the configured HTTPS proxy on Node 24.5 or later.
 - `netlify.toml` at the repository root sets the project base, function path and Node version. The build publishes only the static allowlist in `.site`. Nonproduction builds disable registration and student login. The loopback server has no student endpoint. No production settings or deployment are required for the demo.
 
 ### Development and tests
@@ -61,7 +61,8 @@ The Netlify build runs `npm run build` under `ClubConnect-directory-fix` and pub
 | SUPABASE_URL | Project origin in the form `https://PROJECT.supabase.co` without a trailing slash |
 | SUPABASE_PUBLISHABLE_KEY | Publishable key for that project, scoped to Functions. Never use the service role. |
 | OPENAI_API_KEY | Private project key with Responses, web search and embeddings access. Scope to Functions and set budget alerts. |
-| DISCOVERY_MODEL | Optional Responses model, default `gpt-4.1-mini`. Verify support for strict structured outputs and web search. |
+| DISCOVERY_MODEL | Optional Responses model, default `gpt-4.1-mini`. Requires strict structured outputs. |
+| DISCOVERY_SEARCH_MODEL | Optional search model, default `gpt-5.4-mini`. Must support web search with domain filters and low reasoning effort. |
 
 Provision eligible accounts in a dedicated Supabase project, disable open signup, manage departures, enable email OTP and include `{{ .Token }}` in the email templates. Confirm delivery and expiry settings. Domain membership alone cannot establish enrollment. No Supabase database schema is needed.
 

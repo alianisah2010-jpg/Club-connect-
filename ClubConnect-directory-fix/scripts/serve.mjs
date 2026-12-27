@@ -1,3 +1,4 @@
+import './proxy.mjs';
 // Loopback-only dev server. It never serves repository files or the live discovery route.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';

@@ -211,3 +211,26 @@ test('development previews keep the student handler closed even with inherited s
   assert.equal(response.status, 503);
   assert.equal(count, 0);
 });
+
+test('rejects a program when the source says applications are now closed', () => {
+  const item = {
+    name: 'Sample internship',
+    activity: 'Restore ecosystems',
+    eligibility: 'High school students',
+    location: 'Redmond',
+    cost: '',
+    deadline: '',
+  };
+  const page = Object.values(item).join(' ');
+  assert.equal(supported(item, page), true);
+  assert.equal(supported(item, page + ' Applications are now closed.'), false);
+});
+
+test('Bellevue listings must include the complete youth attendance conditions', async () => {
+  const { cityProgram } = await import('../lib/opportunities.mjs');
+  const page =
+    'Various Bellevue parks Park Rangers Registration will close one day prior to the project. Stewardship Saturdays Volunteers plant trees and shrubs, renovate hiking trails and remove noxious weeds. High school students age 14+ may attend volunteer projects alone, provided they bring appropriate paperwork signed by a parent or legal guardian and have preregistered.';
+  assert.match(cityProgram(page).eligibility, /parent or legal guardian/);
+  assert.equal(cityProgram(page.split(', provided')[0]), null);
+  assert.equal(cityProgram(page + ' Registration is closed.'), null);
+});

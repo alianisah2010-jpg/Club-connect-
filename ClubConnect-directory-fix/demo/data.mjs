@@ -125,9 +125,10 @@ export const leads = [
   {
     city: 'Bellevue',
     host: 'bellevuewa.gov',
-    name: 'Plan a park stewardship project',
+    name: 'Explore Stewardship Saturdays',
+    path: 'volunteering/environmental-stewardship/stewardship-saturdays',
     activity:
-      'Look for supervised teen volunteering or conservation activities in the city parks directory.',
+      'Check Bellevue’s park restoration calendar. High school students 14+ attending alone need preregistration and signed parent or guardian paperwork. Check current dates before planning a visit.',
     terms: 'conservation volunteering nature wildlife biology',
   },
   {

@@ -100,12 +100,14 @@ export function supported(item, page) {
   if (!item || !fields.every((k) => typeof item[k] === 'string')) return false;
   const excerpts = fields.map((k) => item[k]).filter(Boolean);
   // Reject unrelated fragments drawn from distant sections of a directory.
-  const at = page.indexOf(item.name);
+  const at = page.lastIndexOf(item.name, page.indexOf(item.activity));
   if (at === -1) return false;
-  const section = page.slice(Math.max(0, at - 400), at + 1800);
+  const section = page.slice(Math.max(0, at - 500), at + 1800);
   if (
     !excerpts.every((value) => section.includes(value)) ||
-    /registration (?:is )?closed|cancelled|canceled|sold out/i.test(section)
+    /(?:applications?|registration|enrollment) (?:is |are )?(?:now )?closed|(?:is |was |has been )(?:cancelled|canceled)|sold out/i.test(
+      section,
+    )
   )
     return false;
   const details = fields.map((k) => item[k]).join(' ');
@@ -115,7 +117,7 @@ export function supported(item, page) {
     )
   )
     return false;
-  if (item.deadline) {
+  if (item.deadline && item.deadline !== rollingDeadline) {
     const date = Date.parse(item.deadline);
     if (!/\b20\d{2}\b/.test(item.deadline) || !Number.isFinite(date))
       return false;
@@ -137,8 +139,28 @@ export function supported(item, page) {
   );
 }
 
+// Recheck the city page on every lookup, including the conditions for minors.
+const stewardship =
+  'https://bellevuewa.gov/volunteering/environmental-stewardship/stewardship-saturdays';
+const rollingDeadline = 'Registration will close one day prior to the project.';
+export function cityProgram(page) {
+  const item = {
+    name: 'Stewardship Saturdays',
+    location: 'Various Bellevue parks',
+    activity:
+      'Volunteers plant trees and shrubs, renovate hiking trails and remove noxious weeds.',
+    eligibility:
+      'High school students age 14+ may attend volunteer projects alone, provided they bring appropriate paperwork signed by a parent or legal guardian and have preregistered.',
+    cost: '',
+    deadline: rollingDeadline,
+  };
+  if (!supported(item, page) || !page.includes('Park Rangers')) return null;
+  return { ...item, url: stewardship };
+}
+
 async function verify(url, topic) {
   const page = await pageText(url);
+  if (url === stewardship) return cityProgram(page);
   const item = await structured(
     'program',
     schema,
@@ -159,12 +181,15 @@ export async function opportunities(interests) {
     Object.keys(topics).find((t) => topics[t].test(interest || '')) ||
     'educational enrichment';
   const parts = await generate({
+    model: process.env.DISCOVERY_SEARCH_MODEL || 'gpt-5.4-mini',
+    reasoning: { effort: 'low' },
+    max_output_tokens: 3200,
     tools: [{ type: 'web_search', filters: { allowed_domains: hosts } }],
     tool_choice: 'required',
     input:
-      'Find three current supervised high school ' +
+      'Find three currently open supervised activities available to high school students including recurring volunteer programs accepting teens. Exclude closed applications, past dates, summer internships and waitlists. Focus on ' +
       topic +
-      ' programs in Redmond, Bellevue or Seattle Washington. Cite official individual program pages only. Today is ' +
+      ' in Redmond, Bellevue or Seattle Washington. Cite official individual program pages only. Today is ' +
       new Date().toISOString().slice(0, 10),
   });
   const urls = [
@@ -173,9 +198,12 @@ export async function opportunities(interests) {
         .flatMap((p) => p.annotations || [])
         .filter((a) => a.type === 'url_citation')
         .map((a) => citation(a.url))
-        .filter(official),
+        .filter(official)
+        .filter((url) => !/\.pdf$/i.test(url)),
     ),
   ].slice(0, 3);
+  if (topic === 'conservation' && !urls.includes(stewardship))
+    urls.push(stewardship);
   const results = await Promise.allSettled(
     urls.map((url) => verify(url, topic)),
   );
@@ -188,6 +216,11 @@ export async function opportunities(interests) {
   const programs = verified.map((item) => ({
     name: item.name,
     description: item.activity,
+    ...(item.url === stewardship && {
+      searchText:
+        'Park conservation wildlife habitat restoration volunteering ' +
+        item.activity,
+    }),
   }));
   const { matches } = await rank(interests, programs, embed);
   return matches.map((match) => {
@@ -197,9 +230,14 @@ export async function opportunities(interests) {
     return {
       ...item,
       reason:
-        match.reason.replace('club listing', 'program listing') +
-        ' ' +
-        item.activity,
+        item.url === stewardship
+          ? 'Your interest in ' +
+            match.interest +
+            ' connects to restoring park habitats. ' +
+            item.activity
+          : match.reason.replace('club listing', 'program listing') +
+            ' ' +
+            item.activity,
     };
   });
 }

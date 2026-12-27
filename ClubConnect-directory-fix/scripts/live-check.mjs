@@ -1,3 +1,4 @@
+import './proxy.mjs';
 // Integration smoke check, strictly limited to fictional examples.
 // A local fallback is useful in the demo but must never count as a passing live test.
 import assert from 'node:assert/strict';

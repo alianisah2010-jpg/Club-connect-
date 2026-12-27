@@ -338,7 +338,7 @@ function matches(data) {
       element('h3', p.name),
       element('p', p.activity),
     );
-    link(el, 'https://' + p.host + '/', p.host);
+    link(el, 'https://' + p.host + '/' + (p.path || ''), p.host);
   });
   if (!data.suggestions.length && !data.projects.length)
     stage.append(
