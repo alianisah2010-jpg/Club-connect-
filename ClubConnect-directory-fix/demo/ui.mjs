@@ -156,6 +156,10 @@ async function run(body) {
   if (local && !offline)
     $('notice').textContent =
       'Using the on-device demo. Live search is unavailable.';
+  else if (result && body.action === 'profile')
+    $('notice').textContent = result.source.includes('OpenAI')
+      ? 'OpenAI generated this profile from the fictional answers.'
+      : 'This profile uses the sample summary and local word embeddings. Live AI was unavailable.';
 }
 function edit() {
   start(2, 'Make the profile yours', profile.summary, profile.source);
