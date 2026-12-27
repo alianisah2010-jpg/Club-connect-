@@ -67,6 +67,11 @@ def exercise(browser, width, offline):
     else:
         assert len(calls)==7,calls
         assert calls[4]=={'action':'match','ids':['robotics']},calls
+        page.route('**/.netlify/functions/demo', lambda route:route.fulfill(status=404))
+        click('creative coder')
+        click('Discover interests')
+        expect(page.locator('#notice')).to_contain_text('HTTP 404')
+        expect(page.locator('#notice')).to_be_in_viewport()
     page.close()
     print('Passed',width,'standalone' if offline else 'development server')
 

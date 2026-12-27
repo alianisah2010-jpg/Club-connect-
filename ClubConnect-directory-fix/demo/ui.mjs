@@ -120,15 +120,20 @@ async function run(body) {
       ? 'Analyzing sample interests…'
       : 'Comparing activities and looking for local options…';
   let result;
+  let failure = 'Could not connect to the demo service.';
   if (!offline) {
     try {
       const response = await fetch('/.netlify/functions/demo', {
         method: 'POST',
-        credentials: 'omit',
+        credentials: 'same-origin',
+        redirect: 'error',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(45000),
       });
+      failure = response.ok
+        ? 'The demo service returned an unexpected response.'
+        : 'Demo service returned HTTP ' + response.status + '.';
       if (response.ok) {
         const data = await response.json();
         const valid =
@@ -139,8 +144,9 @@ async function run(body) {
             : Array.isArray(data.projects) && Array.isArray(data.suggestions);
         if (valid) result = data;
       }
-    } catch {
-      /* Static hosting supports the same fixed samples locally. */
+    } catch (error) {
+      if (error.name === 'TimeoutError')
+        failure = 'The demo service timed out.';
     }
   }
   const local = !result;
@@ -155,11 +161,13 @@ async function run(body) {
   }
   if (local && !offline)
     $('notice').textContent =
-      'Using the on-device demo. Live search is unavailable.';
+      failure + ' Using the on-device demo. Live search is unavailable.';
   else if (result && body.action === 'profile')
-    $('notice').textContent = result.source.includes('OpenAI')
+    $('notice').textContent = result.source?.includes('OpenAI')
       ? 'OpenAI generated this profile from the fictional answers.'
-      : 'This profile uses the sample summary and local word embeddings. Live AI was unavailable.';
+      : result.fallback === 'configuration'
+        ? 'Live AI is not configured for this deployment. Showing the sample profile.'
+        : 'The AI provider did not return a usable profile. Showing the sample profile.';
 }
 function edit() {
   start(2, 'Make the profile yours', profile.summary, profile.source);

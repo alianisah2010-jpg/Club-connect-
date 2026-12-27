@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import {
   localProfile,
   matchDemo,
@@ -96,11 +97,36 @@ async function analyze(key) {
     source: 'OpenAI · fictional answers only',
   };
 }
+// Netlify may provide an empty string when deployment metadata is missing.
+// A request URL or a client header must never select the deployment context.
+export function resolveStage(
+  deploy,
+  env,
+  readBuild = () => JSON.parse(readFileSync('demo-build.json', 'utf8')),
+) {
+  if (deploy?.context === 'production' || env.CONTEXT === 'production')
+    return 'production';
+  const stage = deploy?.context || env.CONTEXT;
+  if (stage) return stage;
+  const id = deploy?.id || env.DEPLOY_ID;
+  if (!id) return;
+  try {
+    const build = readBuild();
+    if (
+      build.id === id &&
+      ['branch-deploy', 'deploy-preview'].includes(build.stage)
+    )
+      return build.stage;
+  } catch {
+    /* Missing metadata keeps the endpoint closed. */
+  }
+}
+
 export default async function demo(request, context) {
   // This endpoint cannot be unlocked by a browser flag, token or alternate payload.
   if (
     !['dev', 'deploy-preview', 'branch-deploy'].includes(
-      context?.deploy?.context ?? process.env.CONTEXT,
+      resolveStage(context?.deploy, process.env),
     )
   )
     return reply({ error: 'Development only' }, 404);
@@ -142,7 +168,10 @@ export default async function demo(request, context) {
           await memo('profile:' + body.story, () => analyze(body.story)),
         );
       } catch {}
-    return reply(localProfile(body.story));
+    return reply({
+      ...localProfile(body.story),
+      fallback: live ? 'provider' : 'configuration',
+    });
   }
   const labels = body.ids.map((id) => interests[id]);
   let result = await matchDemo(body.ids, live ? demoEmbeddings : undefined);

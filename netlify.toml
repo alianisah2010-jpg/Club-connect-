@@ -9,3 +9,6 @@
 
 [functions]
   node_bundler = "esbuild"
+
+[functions.demo]
+  included_files = ["demo-build.json"]

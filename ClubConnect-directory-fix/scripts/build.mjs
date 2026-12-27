@@ -30,8 +30,12 @@ const selfContained = html
     '<meta charset="utf-8">',
     `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${createHash('sha256').update(js).digest('base64')}'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">`,
   );
-if(!selfContained.includes("connect-src 'none'") || !selfContained.includes('<style>') ||
-  !selfContained.includes('<script>') || /<link |<script [^>]*src=/.test(selfContained))
+if (
+  !selfContained.includes("connect-src 'none'") ||
+  !selfContained.includes('<style>') ||
+  !selfContained.includes('<script>') ||
+  /<link |<script [^>]*src=/.test(selfContained)
+)
   throw Error('Standalone demo contains a missing or external resource');
 await writeFile(out + '/ClubConnect-Demo.html', selfContained);
 await writeFile(out + '/demo.js', js);
@@ -58,6 +62,16 @@ if (process.env.CONTEXT !== 'production') {
       'Please use your Overlake school email.',
       'Registration is closed in the development preview.',
     );
-  if(!main.includes('data-preview') || main.includes('data-netlify="true"')) throw Error('Preview controls missing');
+  if (!main.includes('data-preview') || main.includes('data-netlify="true"'))
+    throw Error('Preview controls missing');
 }
 await writeFile(out + '/index.html', main);
+
+// Only non-secret Netlify metadata. Bind fallback context to this exact deploy.
+await writeFile(
+  'demo-build.json',
+  JSON.stringify({
+    id: process.env.DEPLOY_ID || '',
+    stage: process.env.CONTEXT || '',
+  }),
+);

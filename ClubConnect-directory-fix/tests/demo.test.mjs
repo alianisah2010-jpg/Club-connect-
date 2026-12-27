@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import demo, { config } from '../netlify/functions/demo.mjs';
+import demo, { config, resolveStage } from '../netlify/functions/demo.mjs';
 import feed from '../netlify/functions/clubs.js';
 import { stories, interests } from '../demo/data.mjs';
 import { matchDemo, localProfile } from '../demo/engine.mjs';
@@ -72,7 +72,10 @@ test('every fictional profile can be generated without a login or live service',
     const response = await demo(request({ action: 'profile', story }));
     assert.equal(response.status, 200);
     const result = await response.json();
-    assert.deepEqual(result, localProfile(story));
+    assert.deepEqual(result, {
+      ...localProfile(story),
+      fallback: 'configuration',
+    });
     assert.ok(result.stated.length >= 3);
     assert.ok(result.adjacent.every((x) => !result.stated.includes(x)));
   }
@@ -233,4 +236,26 @@ test('Bellevue listings must include the complete youth attendance conditions', 
   assert.match(cityProgram(page).eligibility, /parent or legal guardian/);
   assert.equal(cityProgram(page.split(', provided')[0]), null);
   assert.equal(cityProgram(page + ' Registration is closed.'), null);
+});
+test('empty Netlify context uses only trusted runtime or matching build metadata', () => {
+  const metadata = () => ({ stage: 'branch-deploy', id: 'a' });
+  const deploy = { context: '', id: 'a' };
+  assert.equal(
+    resolveStage(deploy, { CONTEXT: 'deploy-preview' }, metadata),
+    'deploy-preview',
+  );
+  assert.equal(resolveStage(deploy, {}, metadata), 'branch-deploy');
+  assert.equal(resolveStage({ ...deploy, id: 'b' }, {}, metadata), undefined);
+  assert.equal(
+    resolveStage(deploy, { CONTEXT: 'production' }, metadata),
+    'production',
+  );
+  assert.equal(
+    resolveStage(
+      { ...deploy, context: 'production' },
+      { CONTEXT: 'dev' },
+      metadata,
+    ),
+    'production',
+  );
 });
