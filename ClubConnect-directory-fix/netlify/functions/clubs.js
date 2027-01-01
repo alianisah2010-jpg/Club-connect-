@@ -1,85 +1,65 @@
-
 const APPS_SCRIPT_URL =
   'https://script.google.com/macros/s/AKfycbx7iSl_QkYHxyD1a46zXg7mBsxduArwlmgsGcF6pa9_gVkKcQxQlElJkKcQxQlElJkQimolCFmJAzvg/exec';
 
-export default async function handler() {
+// Read only the verified public projection from the spreadsheet-bound Code.gs.
+// Never log signed redirects, upstream response bodies or private spreadsheet fields.
+export const config = {
+  rateLimit: { windowLimit: 20, windowSize: 60, aggregateBy: ['ip'] },
+};
+export default async function handler(request) {
+  if (request.method !== 'GET') return new Response(null, { status: 405 });
   try {
-    const callback = 'clubconnect_cb_1234567890123';
-
+    const callback = 'clubconnect_cb_' + Date.now();
     const url = new URL(APPS_SCRIPT_URL);
     url.searchParams.set('callback', callback);
-
-    // Inspect the first response without automatically
-    // following Google's redirect.
-    const first = await fetch(url.toString(), {
-      redirect: 'manual'
+    let response = await fetch(url, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(6000),
     });
-
-    console.log('Initial status:', first.status);
-    console.log(
-      'Initial redirect destination:',
-      first.headers.get('location')
-    );
-
-    let response = first;
-
-    if (first.status >= 300 && first.status < 400) {
-      const location = first.headers.get('location');
-
-      if (!location) {
-        throw new Error('Google redirect has no location');
-      }
-
-      response = await fetch(location, {
-        redirect: 'follow'
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const target = new URL(response.headers.get('location'));
+      if (
+        target.origin !== 'https://script.googleusercontent.com' ||
+        target.username ||
+        target.password
+      )
+        throw Error();
+      response = await fetch(target, {
+        redirect: 'error',
+        signal: AbortSignal.timeout(6000),
       });
-
-      console.log('Final status:', response.status);
     }
-
-    if (!response.ok) {
-      throw new Error(
-        'Google returned HTTP ' + response.status
-      );
-    }
-
+    if (!response.ok) throw Error();
     const text = (await response.text()).trim();
-
     const prefix = callback + '(';
-
-    if (!text.startsWith(prefix)) {
-      throw new Error(
-        'Unexpected response: ' + text.slice(0, 100)
+    if (!text.startsWith(prefix) || !/[)];?$/.test(text)) throw Error();
+    const data = JSON.parse(text.slice(prefix.length).replace(/[)];?$/, ''));
+    if (!Array.isArray(data.clubs) || data.error) throw Error();
+    const fields = [
+      'name',
+      'category',
+      'description',
+      'days',
+      'time',
+      'location',
+      'join',
+      'featuredStatus',
+    ];
+    const clubs = data.clubs
+      .filter((c) => typeof c?.name === 'string' && c.name.trim())
+      .map((c) =>
+        Object.fromEntries(
+          fields.map((k) => [
+            k,
+            typeof c[k] === 'string' ? c[k].slice(0, 800) : '',
+          ]),
+        ),
       );
-    }
-
-    const jsonText = text
-      .slice(prefix.length)
-      .replace(/\);\s*$/, '');
-
-    const data = JSON.parse(jsonText);
-
-    return new Response(JSON.stringify(data), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json'
-      }
-    });
-
-  } catch (error) {
-    console.error('ClubConnect diagnostic error:', error);
-
-    return new Response(
-      JSON.stringify({
-        ok: false,
-        error: error.message
-      }),
-      {
-        status: 502,
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      }
+    return Response.json(
+      { clubs },
+      { headers: { 'Cache-Control': 'public, max-age=60' } },
     );
+  } catch {
+    return Response.json({ error: 'Club feed unavailable' }, { status: 502 });
   }
 }

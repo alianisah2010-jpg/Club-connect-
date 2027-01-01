@@ -60,6 +60,7 @@
             Browse all clubs →
           </a>
 
+          <a class="button outline" href="demo.html">Try fictional demo</a>
           <a class="button outline" href="#quiz">
             Find my matches
           </a>
@@ -152,21 +153,43 @@
     </section>
 
     <!-- FIND MY CLUB -->
-    
+ 
+<!-- FIND MY CLUB -->
+
 <section id="quiz" class="section quiz">
 
   <span class="eyebrow">
-    DISCOVER YOUR INTERESTS
+    AI-POWERED INTEREST DISCOVERY
   </span>
 
-  <h2>Find Your Perfect Club</h2>
+  <h2>Discover Your Interests</h2>
 
   <p>
-    Answer five quick questions to discover
-    clubs that match your interests and goals.
+    Explore your interests, discover new possibilities,
+    and find clubs that connect with your goals.
   </p>
 
-  <div id="clubQuiz">
+  <p class="muted">
+    Please do not include names, contact information,
+    or sensitive personal details in your answers.
+    When AI discovery is enabled, your answers will
+    be processed by an external AI service.
+  </p>
+
+  <a class="button outline" href="demo.html">Try the fictional discovery demo →</a>
+  <form id="discoveryLogin" hidden>
+    <label>Overlake email
+      <input type="email" id="schoolEmail" required autocomplete="email" placeholder="School email address">
+    </label>
+    <button type="submit" class="button" id="sendCode">Send sign-in code</button>
+    <label hidden id="codeLabel">Email code
+      <input id="schoolCode" autocomplete="one-time-code" inputmode="numeric" maxlength="10">
+    </label>
+    <button hidden type="submit" id="verifyCode" class="button">Sign in</button>
+  </form>
+  <p role="status" id="loginStatus">Checking discovery availability…</p>
+  <button id="signOut" class="button outline" hidden>Clear answers and sign out</button>
+  <div id="clubQuiz" hidden>
 
     <div id="quizProgressText">
       Question 1 of 5
@@ -181,6 +204,7 @@
     <div id="quizOptions"></div>
 
     <div class="quiz-navigation">
+
       <button
         type="button"
         id="quizBack"
@@ -189,9 +213,74 @@
       >
         Previous question
       </button>
+
+      <button
+        type="button"
+        id="quizNext"
+        class="button"
+        hidden
+      >
+        Next question
+      </button>
+
     </div>
 
+    <p id="quizMessage" role="status"></p>
+
   </div>
+
+  <!-- INTEREST PROFILE -->
+
+  <div id="interestProfile" hidden>
+
+    <span class="eyebrow">
+      YOUR INTEREST PROFILE
+    </span>
+
+    <h3>Discover More About Your Interests</h3>
+
+    <p id="profileSummary"></p>
+
+    <h4>Your stated interests</h4>
+    <div id="explicitInterests"></div>
+
+    <h4>Interests you might want to explore</h4>
+
+    <p class="muted">
+      These are suggestions, not assumptions about you.
+      Keep, remove, or edit them before continuing.
+    </p>
+
+    <div id="inferredInterests"></div>
+
+    <h4>Connections between your interests</h4>
+    <div id="interestConnections"></div>
+
+    <label for="interestCorrection">
+      Add interests separated by commas. Edit a label above to correct it.
+    </label>
+
+    <textarea
+      id="interestCorrection"
+      rows="3"
+      maxlength="500"
+      placeholder="Photography, robotics…"
+    ></textarea>
+
+    <button class="button outline" id="addInterest">Add interests</button>
+    <button
+      type="button"
+      id="confirmInterests"
+      class="button"
+    >
+      Find my club matches
+    </button>
+
+    <p id="profileMessage" role="status"></p>
+
+  </div>
+
+  <!-- RECOMMENDATIONS -->
 
   <div id="quizResults" hidden>
 
@@ -199,14 +288,29 @@
 
     <p id="quizSummary"></p>
 
+    <h4>Overlake clubs</h4>
     <div id="quizMatches" class="club-grid"></div>
 
+    <div id="externalOpportunities" hidden>
+
+      <h3>Explore Beyond Overlake</h3>
+
+      <p>
+        Discover additional opportunities that
+        connect with your interests.
+      </p>
+
+      <div id="opportunityCards" class="club-grid"></div>
+
+    </div>
+
+    <button id="editProfile" class="button outline">Edit interests</button>
     <button
       type="button"
       id="retakeQuiz"
       class="button"
     >
-      Retake quiz
+      Retake questionnaire
     </button>
 
     <a href="#clubs" class="button outline">
@@ -216,6 +320,9 @@
   </div>
 
 </section>
+
+   
+
 
 
     <!-- CLUB REGISTRATION -->
